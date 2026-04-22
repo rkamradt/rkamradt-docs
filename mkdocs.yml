@@ -1,0 +1,60 @@
+site_name: rkamradt platform
+site_url: https://rkamradt.github.io/rkamradt-docs
+repo_url: https://github.com/rkamradt/rkamradt-docs
+repo_name: rkamradt/rkamradt-docs
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: cyan
+    accent: cyan
+  font:
+    text: Rajdhani
+    code: Share Tech Mono
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+nav:
+  - Home: index.md
+  - Architecture:
+      - Overview: architecture/overview.md
+  - Infrastructure:
+      - Kubernetes: infrastructure/kubernetes.md
+      - ArgoCD: infrastructure/argocd.md
+      - Cloudflare Tunnel: infrastructure/cloudflare-tunnel.md
+  - Authentication:
+      - Auth0: auth/auth0.md
+      - Cloudflare Access: auth/cloudflare-access.md
+  - Helm Charts:
+      - App of Apps: helm-charts/app-of-apps.md
+      - MongoDB: helm-charts/mongodb.md
+      - Webapp: helm-charts/webapp.md
+  - Runbooks:
+      - Adding a Service: runbooks/adding-a-service.md
+      - Rotating Secrets: runbooks/rotating-secrets.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - md_in_html
+  - tables
