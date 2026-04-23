@@ -2,11 +2,13 @@
 
 ## Overview
 
-`clodapp` is a React single-page application that authenticates users directly via Auth0 using the Auth0 SPA SDK. It is served as static assets from an Nginx container.
+`clodapp` is a React 18 + Vite 5 single-page application that authenticates users via Auth0 and calls the api-gateway with the resulting access token. It is served as static assets from an nginx container.
+
+See [clodapp service page](../services/clodapp.md) for full application details.
 
 ## Repository
 
-`rkamradt-webapp` on GitHub. The container image is published to `ghcr.io/rkamradt/clodapp`.
+`github.com/rkamradt/clodapp`. The container image is published to `ghcr.io/rkamradt/clodapp`.
 
 ## Chart location
 
@@ -14,7 +16,7 @@
 
 ## Configuration
 
-`values.yaml`:
+`values.yaml` (base defaults):
 
 ```yaml
 replicaCount: 1
@@ -41,48 +43,46 @@ resources:
     cpu: 200m
 ```
 
-## Build pipeline
+The `tag` in `values.yaml` is a fallback. The CI pipeline overwrites it by committing a `version-values.yaml` file alongside `values.yaml`:
+
+```yaml
+# clodapp/version-values.yaml — written by GitHub Actions on each build
+image:
+  tag: "sha-a1b2c3d"
+```
+
+ArgoCD merges both files (via `helm.valueFiles`) so the sha tag always takes precedence.
+
+## Build and deploy pipeline
 
 ```mermaid
 sequenceDiagram
     participant Dev as Developer
-    participant GH as GitHub (rkamradt-webapp)
+    participant GH as GitHub (clodapp)
     participant GA as GitHub Actions
     participant GHCR as ghcr.io/rkamradt/clodapp
+    participant HC as rkamradt-helm-charts
     participant Argo as ArgoCD
 
     Dev->>GH: git push to main
-    GH->>GA: trigger CI workflow
-    GA->>GA: npm install && npm run build
-    GA->>GHCR: docker build + push :latest
-    Argo->>GHCR: pull on next sync
+    GH->>GA: trigger build.yml
+    GA->>GA: docker build (with Auth0 build args)
+    GA->>GHCR: push :sha-<7chars>
+    GA->>HC: write clodapp/version-values.yaml
+    Argo->>HC: detect changed values
+    Argo->>GHCR: pull new image
     Argo->>K8S: rolling update
 ```
 
-`pullPolicy: Always` ensures each ArgoCD sync pulls the latest image even when the tag doesn't change.
-
-## Auth0 SPA application config
-
-A separate Auth0 application of type **Single Page Application** is configured for clodapp.
-
-| Setting | Value |
-|---------|-------|
-| Allowed Callback URLs | `https://app.example.com` |
-| Allowed Logout URLs | `https://app.example.com` |
-| Allowed Web Origins | `https://app.example.com` |
-| Token Endpoint Auth Method | None (PKCE) |
-
-The Auth0 domain and client ID are baked into the React build as environment variables at build time.
+Auth0 secrets (`VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`) are passed as Docker build args from GitHub repository secrets and baked into the Vite bundle at build time.
 
 ## Why no Cloudflare Access
 
-The webapp is a public-facing application. Cloudflare Access would intercept the user before they reach the app and force an Auth0 login at the edge — but then the app would immediately redirect them to Auth0 again for its own SPA authentication. The double-login would be confusing and unnecessary.
-
-Instead, the app handles auth entirely in the browser using the Auth0 SPA SDK. Unauthenticated users can reach the app but see only a login button; the application enforces auth on any route that requires it.
+The webapp is publicly accessible. Cloudflare Access would force an Auth0 login at the edge before the user reaches the app — then the app would immediately redirect them to Auth0 again for its own PKCE flow. Instead, the app handles auth in the browser. Unauthenticated users see only a login button.
 
 ## ghcr-secret in the clodapp namespace
 
-The `ghcr-secret` pull secret must exist in the `clodapp` namespace before ArgoCD can deploy:
+The pull secret must exist before ArgoCD can deploy:
 
 ```bash
 kubectl create secret docker-registry ghcr-secret \

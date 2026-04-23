@@ -34,6 +34,9 @@ nav:
   - Authentication:
       - Auth0: auth/auth0.md
       - Cloudflare Access: auth/cloudflare-access.md
+  - Services:
+      - clodapp: services/clodapp.md
+      - api-gateway: services/api-gateway.md
   - Helm Charts:
       - App of Apps: helm-charts/app-of-apps.md
       - MongoDB: helm-charts/mongodb.md

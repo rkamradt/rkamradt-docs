@@ -12,8 +12,9 @@ flowchart LR
     CFT --> K8S[Kubernetes Services]
     K8S --> ArgoCD
     K8S --> Webapp[clodapp\nReact SPA]
-    K8S --> VehicleAPI[vehicleevent\nservices]
-    K8S --> Mfg[manufacturing\nservice]
+    Webapp -->|Bearer token| GW[api-gateway\nJWT validation]
+    GW --> VehicleAPI[vehicleevent\nservices]
+    GW --> Mfg[manufacturing\nservice]
 ```
 
 Traffic never reaches the cluster over an open inbound port. The `cloudflared` daemon inside the cluster opens an outbound tunnel to Cloudflare, and all external traffic flows back through that tunnel. Cloudflare Access sits in front of selected services to enforce authentication before any request arrives at the cluster.
